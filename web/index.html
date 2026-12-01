@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>iTidy · iPhone 桌面整理大师</title>
+<style>
+  :root {
+    --bg: #0b0c10; --panel: rgba(255,255,255,.04); --line: rgba(255,255,255,.08);
+    --text: #f5f5f7; --sub: #9a9aa3; --accent: #0a84ff; --green: #30d158; --orange: #ff9f0a; --red: #ff453a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "SF Pro Display", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+    background: radial-gradient(1200px 600px at 70% -10%, #1d2a4a 0%, transparent 60%), var(--bg);
+    color: var(--text); min-height: 100vh; }
+  header { display: flex; align-items: center; gap: 16px; padding: 18px 28px; border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; backdrop-filter: blur(20px); background: rgba(11,12,16,.7); z-index: 10; }
+  .logo { font-size: 20px; font-weight: 700; letter-spacing: .3px; }
+  .logo span { background: linear-gradient(90deg,#5ac8fa,#bf5af2); -webkit-background-clip: text; color: transparent; }
+  .logo small { color: var(--sub); font-weight: 400; font-size: 13px; margin-left: 8px; }
+  .chip { margin-left: auto; padding: 7px 14px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line);
+    font-size: 13px; color: var(--sub); display: flex; align-items: center; gap: 8px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #555; }
+  .dot.on { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  main { display: grid; grid-template-columns: 300px 1fr; gap: 24px; padding: 24px 28px; }
+  aside { display: flex; flex-direction: column; gap: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 18px; }
+  .card h3 { font-size: 13px; color: var(--sub); font-weight: 600; margin-bottom: 12px; letter-spacing: .5px; }
+  .step { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; margin-bottom: 10px; }
+  .step b { width: 22px; height: 22px; border-radius: 50%; background: var(--accent); font-size: 12px;
+    display: grid; place-items: center; }
+  button { font: inherit; border: 0; border-radius: 12px; padding: 11px 14px; cursor: pointer; width: 100%;
+    background: var(--accent); color: #fff; font-weight: 600; font-size: 14px; transition: .15s; }
+  button:hover { filter: brightness(1.12); } button:disabled { opacity: .35; cursor: not-allowed; }
+  button.ghost { background: rgba(255,255,255,.08); }
+  button.green { background: var(--green); color: #00210a; }
+  .preset { display: flex; gap: 10px; padding: 10px; border-radius: 12px; border: 1px solid var(--line);
+    margin-bottom: 8px; cursor: pointer; font-size: 13px; align-items: flex-start; }
+  .preset.active { border-color: var(--accent); background: rgba(10,132,255,.12); }
+  .preset strong { display: block; font-size: 14px; margin-bottom: 2px; }
+  .preset span { color: var(--sub); }
+  .muted { color: var(--sub); font-size: 12px; line-height: 1.6; }
+  .row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; margin: 8px 0; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .backup { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 0;
+    border-top: 1px solid var(--line); font-size: 12px; }
+  .backup:first-of-type { border-top: 0; }
+  .backup .lbl { flex: 1; } .backup .lbl div:last-child { color: var(--sub); }
+  .backup button { width: auto; padding: 6px 10px; font-size: 12px; }
+  .backup.orig .lbl div:first-child { color: var(--orange); font-weight: 600; }
+
+  .phones { display: flex; gap: 32px; justify-content: center; flex-wrap: wrap; }
+  .phone-wrap { text-align: center; }
+  .phone-wrap h2 { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+  .phone-wrap h2 em { font-style: normal; color: var(--sub); font-weight: 400; font-size: 13px; }
+  .phone { width: 340px; height: 700px; border-radius: 54px; padding: 12px; position: relative;
+    background: linear-gradient(145deg,#3a3a3c,#1c1c1e); box-shadow: 0 30px 80px rgba(0,0,0,.6), inset 0 0 0 2px #48484a; }
+  .screen { width: 100%; height: 100%; border-radius: 44px; overflow: hidden; position: relative;
+    background: linear-gradient(160deg,#2b5876 0%,#4e4376 55%,#1a1a2e 100%); display: flex; flex-direction: column; }
+  .island { width: 110px; height: 32px; background: #000; border-radius: 20px; margin: 10px auto 6px; flex-shrink: 0; }
+  .page { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 82px; gap: 2px 6px;
+    padding: 14px 16px 0; align-content: start; grid-auto-flow: dense; }
+  .empty { grid-column: 1 / -1; color: rgba(255,255,255,.6); font-size: 13px; text-align: center; padding-top: 220px; line-height: 1.8; }
+  .dots { display: flex; justify-content: center; align-items: center; gap: 7px; padding: 6px 0 8px; }
+  .dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.35); cursor: pointer; }
+  .dots i.on { background: #fff; }
+  .nav { position: absolute; top: 48%; width: 30px; height: 30px; border-radius: 50%; background: rgba(0,0,0,.35);
+    display: grid; place-items: center; cursor: pointer; font-size: 16px; z-index: 2; user-select: none; }
+  .nav.l { left: 4px; } .nav.r { right: 4px; }
+  .dock { margin: 0 12px 12px; padding: 10px; border-radius: 30px; background: rgba(255,255,255,.18);
+    backdrop-filter: blur(20px); display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; }
+  .dock .cell span { display: none; }
+
+  .cell { display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; position: relative; min-width: 0; }
+  .cell img, .cell .ph { width: 56px; height: 56px; border-radius: 14px; object-fit: cover; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+  .cell .ph { display: grid; place-items: center; font-size: 22px; font-weight: 700; color: #fff; }
+  .cell span { font-size: 10.5px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); max-width: 70px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cell.off img, .cell.off .ph { opacity: .45; filter: grayscale(.6); }
+  .cell .pin { position: absolute; top: -4px; right: 4px; font-size: 13px; }
+  .folder .fbox { width: 56px; height: 56px; border-radius: 14px; background: rgba(255,255,255,.28); backdrop-filter: blur(10px);
+    display: grid; grid-template-columns: repeat(3,1fr); gap: 3px; padding: 6px; }
+  .folder .fbox img, .folder .fbox .ph { width: 13px; height: 13px; border-radius: 3.5px; box-shadow: none; font-size: 7px; }
+  .widget { grid-column: span 4; grid-row: span 2; border-radius: 22px; background: rgba(255,255,255,.2);
+    backdrop-filter: blur(10px); display: flex; align-items: center; gap: 12px; padding: 14px; margin: 4px 0 10px; color: #fff; }
+  .widget.small { grid-column: span 2; }
+  .widget img { width: 38px; height: 38px; border-radius: 10px; }
+  .widget div { font-size: 12px; text-align: left; opacity: .85; }
+
+  .reports { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px,1fr)); gap: 16px; margin-top: 28px; }
+  .big { font-size: 30px; font-weight: 700; } .big small { font-size: 13px; color: var(--sub); font-weight: 400; }
+  .kpis { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; text-align: center; }
+  .bar { display: flex; align-items: center; gap: 8px; font-size: 12px; margin: 6px 0; }
+  .bar label { width: 64px; color: var(--sub); flex-shrink: 0; }
+  .bar .track { flex: 1; height: 8px; border-radius: 4px; background: rgba(255,255,255,.06); overflow: hidden; }
+  .bar .fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg,#5ac8fa,#bf5af2); }
+  .list { max-height: 260px; overflow: auto; font-size: 13px; }
+  .list div { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .list div span:last-child { color: var(--sub); }
+
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); backdrop-filter: blur(16px); display: none;
+    place-items: center; z-index: 50; }
+  .modal.show { display: grid; }
+  .modal .box { background: rgba(60,60,70,.65); border-radius: 32px; padding: 24px; width: 380px; max-height: 80vh; overflow: auto; }
+  .modal h4 { text-align: center; font-size: 22px; margin-bottom: 18px; }
+  .modal .grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px 8px; }
+  .modal .fp { color: var(--sub); font-size: 11px; margin: 14px 0 8px; text-align: center; }
+  .toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); background: #2c2c2e; padding: 12px 20px;
+    border-radius: 14px; font-size: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.5); opacity: 0; transition: .25s; z-index: 60; }
+  .toast.show { opacity: 1; }
+  .tip { position: fixed; pointer-events: none; background: #1c1c1e; border: 1px solid var(--line); padding: 8px 12px;
+    border-radius: 10px; font-size: 12px; line-height: 1.6; z-index: 70; display: none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><span>iTidy</span> · iPhone 桌面整理大师 <small>by KevinStudio</small></div>
+  <button class="ghost" id="btnEnvCheck" style="width:auto;padding:7px 12px;font-size:12px;margin-left:auto">🛠 环境检测</button>
+  <div class="chip" style="margin-left:0"><i class="dot" id="dot"></i><span id="devText">未连接</span></div>
+</header>
+
+<main>
+  <aside>
+    <div class="card">
+      <div class="step"><b>1</b>连接并读取手机</div>
+      <p class="muted" style="margin-bottom:12px">用数据线连接 iPhone，解锁并点「信任此电脑」。首次读取会自动保存<strong style="color:var(--orange)">原始桌面</strong>，永久保留。</p>
+      <button id="btnLoad">读取桌面</button>
+    </div>
+
+    <div class="card">
+      <div class="step"><b>2</b>使用数据（可选）</div>
+      <p class="muted" id="usageText">导入「设置 → 通用 → iPhone 储存空间」整理出的清单，让"多久没用"更准确。</p>
+      <input type="file" id="usageFile" accept=".md,.txt" hidden />
+      <button class="ghost" style="margin-top:10px" onclick="usageFile.click()">导入使用清单 (.md)</button>
+    </div>
+
+    <div class="card">
+      <div class="step"><b>3</b>选择整理风格</div>
+      <div id="presets"></div>
+      <div id="coldBox">
+        <div class="row"><span>超过多少天没用算「长期未用」</span><b id="coldVal">30 天</b></div>
+        <input type="range" id="cold" min="7" max="90" step="1" value="30" />
+      </div>
+      <p class="muted" id="gentleNote" style="margin-top:6px">✨ 不建「冷宫」垃圾箱：不想删的软件仍按功能分类收纳，文件夹内按使用频率自动排序。</p>
+      <button id="btnPlan" style="margin-top:12px" disabled>生成整理方案</button>
+      <p class="muted" style="margin-top:10px">💡 在左侧「当前桌面」点击某个 App 可 📌 固定到首页。</p>
+    </div>
+
+    <div class="card">
+      <div class="step"><b>4</b>写入手机</div>
+      <p class="muted" style="margin-bottom:12px">写入前会自动备份当前桌面，不满意随时一键还原。</p>
+      <button class="green" id="btnApply" disabled>✨ 一键整理到手机</button>
+    </div>
+
+    <div class="card">
+      <h3>备份与还原</h3>
+      <div id="backups" class="muted">读取手机后显示</div>
+    </div>
+  </aside>
+
+  <section>
+    <div class="phones">
+      <div class="phone-wrap"><h2>当前桌面 <em id="curInfo"></em></h2><div class="phone" id="phoneCur"></div></div>
+      <div class="phone-wrap"><h2>整理后预览 <em id="newInfo"></em></h2><div class="phone" id="phoneNew"></div></div>
+    </div>
+    <div class="reports" id="reports"></div>
+  </section>
+</main>
+
+<div class="modal" id="modal" onclick="if(event.target===this)this.classList.remove('show')"><div class="box" id="modalBox"></div></div>
+<div class="modal" id="envModal" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="box" style="width:460px;background:#1c1c1e;border:1px solid var(--line)">
+    <h4 style="margin-bottom:8px">🛠 使用前环境自检</h4>
+    <p class="muted" id="envDesc" style="text-align:center;margin-bottom:16px">正在检测电脑是否具备连接 iPhone 所需的苹果官方驱动…</p>
+    <div id="envStatusCard" class="card" style="margin-bottom:14px;padding:14px"></div>
+    <div id="envActions" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button id="btnEnvRecheck">🔄 重新检测</button>
+      <button class="ghost" onclick="$('#envModal').classList.remove('show')">关闭</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="tip" id="tip"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const PRESETS = [
+  ["gentle", "微创整理 · 尊重原习惯（推荐）", "保留你现有的分屏、小组件和顺手位置，只把塞爆的杂物箱拆成干净分类，不建冷宫"],
+  ["smart", "智能重排", "常用 App 放首页，其余按分类进文件夹，长期不用的单独收纳"],
+  ["category", "全部分类", "所有 App 统一按分类收进文件夹，最整齐"],
+  ["region", "国内 / 海外", "分类后再按国内、海外拆分"],
+];
+const COLORS = ["#ff6b6b","#f59f00","#51cf66","#339af0","#845ef7","#f06595","#20c997","#5c7cfa"];
+let st = { preset: "gentle", current: null, proposed: null, pinned: [], loaded: false };
+
+function toast(msg, ms = 2600) { const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), ms); }
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, opts);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.detail || r.statusText);
+  return j;
+}
+const post = (p, body) => api(p, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+
+function iconEl(id, name, cls = "") {
+  const c = COLORS[[...(name || "?")].reduce((a, ch) => a + ch.charCodeAt(0), 0) % COLORS.length];
+  const letter = (name || "?").slice(0, 1).replace(/[<>&"']/g, "");
+  if (!id) return `<div class="ph ${cls}" style="background:${c}">${letter}</div>`;
+  return `<img class="${cls}" src="/icons/${encodeURIComponent(id)}.png" loading="lazy" data-c="${c}" data-l="${letter}" onerror="iconFallback(this)">`;
+}
+function iconFallback(img) {
+  const d = document.createElement("div"); d.className = "ph " + img.className;
+  d.style.background = img.dataset.c; d.textContent = img.dataset.l; img.replaceWith(d);
+}
+
+function cellHTML(it, where) {
+  if (it.type === "widget")
+    return `<div class="widget ${it.size === "small" ? "small" : ""}">${iconEl(it.icon, "W")}<div>小组件<br>${it.size}</div></div>`;
+  if (it.type === "folder") {
+    const first = (it.pages[0] || []).slice(0, 9).map(a => iconEl(a.icon, a.name)).join("");
+    const n = it.pages.reduce((s, p) => s + p.length, 0);
+    return `<div class="cell folder" data-folder='${encodeURIComponent(JSON.stringify(it))}'>
+      <div class="fbox">${first}</div><span>${it.name} · ${n}</span></div>`;
+  }
+  const pinned = st.pinned.includes(it.id);
+  return `<div class="cell ${it.offloaded ? "off" : ""}" data-app='${encodeURIComponent(JSON.stringify(it))}' data-where="${where}">
+    ${pinned ? '<i class="pin">📌</i>' : ""}${iconEl(it.icon, it.name)}<span>${it.name}</span></div>`;
+}
+
+function renderPhone(el, pages, where, idx = 1) {
+  if (!pages) {
+    el.innerHTML = `<div class="screen"><div class="island"></div><div class="page"><div class="empty">${
+      where === "cur" ? "点击左侧「读取桌面」" : "选择风格后点击<br>「生成整理方案」"}</div></div></div>`;
+    return;
+  }
+  const n = pages.length - 1; idx = Math.min(Math.max(1, idx), n); el._idx = idx; el._pages = pages;
+  el.innerHTML = `<div class="screen"><div class="island"></div>
+    <div class="nav l">‹</div><div class="nav r">›</div>
+    <div class="page">${pages[idx].map(it => cellHTML(it, where)).join("")}</div>
+    <div class="dots">${Array.from({ length: n }, (_, i) => `<i class="${i + 1 === idx ? "on" : ""}" data-i="${i + 1}"></i>`).join("")}</div>
+    <div class="dock">${pages[0].map(it => cellHTML(it, where)).join("")}</div></div>`;
+  el.querySelector(".nav.l").onclick = () => renderPhone(el, pages, where, idx - 1);
+  el.querySelector(".nav.r").onclick = () => renderPhone(el, pages, where, idx + 1);
+  el.querySelectorAll(".dots i").forEach(d => d.onclick = () => renderPhone(el, pages, where, +d.dataset.i));
+}
+
+function rerender() {
+  renderPhone($("#phoneCur"), st.current, "cur", $("#phoneCur")._idx || 1);
+  renderPhone($("#phoneNew"), st.proposed, "new", $("#phoneNew")._idx || 1);
+  const pc = p => p ? `${p.length - 1} 页` : "";
+  $("#curInfo").textContent = pc(st.current); $("#newInfo").textContent = pc(st.proposed);
+}
+
+function openFolder(f) {
+  $("#modalBox").innerHTML = `<h4>${f.name}</h4>` + f.pages.map((p, i) =>
+    `${f.pages.length > 1 ? `<div class="fp">第 ${i + 1} 页</div>` : ""}<div class="grid">${p.map(a => cellHTML(a, "folder")).join("")}</div>`).join("");
+  $("#modal").classList.add("show");
+}
+
+document.addEventListener("click", async e => {
+  const f = e.target.closest("[data-folder]");
+  if (f) return openFolder(JSON.parse(decodeURIComponent(f.dataset.folder)));
+  const a = e.target.closest("[data-app]");
+  if (a && (a.dataset.where === "cur" || a.dataset.where === "folder")) {
+    const app = JSON.parse(decodeURIComponent(a.dataset.app));
+    if (app.offloaded) return toast("已卸载的 App 无法固定");
+    const r = await post("/api/pin", { id: app.id }); st.pinned = r.pinned;
+    toast(st.pinned.includes(app.id) ? `📌 已固定「${app.name}」到首页，重新生成方案生效` : `已取消固定「${app.name}」`);
+    $("#modal").classList.remove("show"); rerender();
+  }
+});
+document.addEventListener("mousemove", e => {
+  const a = e.target.closest("[data-app]"); const tip = $("#tip");
+  if (!a) return tip.style.display = "none";
+  const it = JSON.parse(decodeURIComponent(a.dataset.app));
+  tip.innerHTML = `<b>${it.name}</b><br>分类：${it.category || "-"} · ${it.region || "-"}<br>上次使用：${it.lastUsed || "-"}${
+    it.sizeMB ? `<br>占用：${it.sizeMB >= 1024 ? (it.sizeMB / 1024).toFixed(2) + " GB" : Math.round(it.sizeMB) + " MB"}` : ""}`;
+  tip.style.display = "block"; tip.style.left = e.clientX + 14 + "px"; tip.style.top = e.clientY + 14 + "px";
+});
+
+const fmt = mb => mb == null ? "-" : mb >= 1024 ? (mb / 1024).toFixed(2) + " GB" : Math.round(mb) + " MB";
+function renderReport(r) {
+  const maxC = Math.max(...Object.values(r.categories));
+  const habitHTML = r.habits ? `<div class="card" style="grid-column: 1 / -1"><h3>🧠 桌面习惯诊断</h3>
+    <div style="display:flex;flex-direction:column;gap:6px;font-size:13px;line-height:1.6">${
+      r.habits.insights.map(s => `<div>• ${s}</div>`).join("")}</div></div>` : "";
+  $("#reports").innerHTML = habitHTML + `
+    <div class="card"><h3>桌面体检</h3><div class="kpis">
+      <div><div class="big">${r.total}</div><div class="muted">App 总数</div></div>
+      <div><div class="big">${r.pages}</div><div class="muted">桌面页数</div></div>
+      <div><div class="big" style="color:${r.biggestFolder > 30 ? "var(--red)" : "inherit"}">${r.biggestFolder}</div><div class="muted">最大文件夹</div></div></div>
+      <div style="margin-top:14px">${Object.entries(r.regions).map(([k, v]) =>
+        `<div class="bar"><label>${k}</label><div class="track"><div class="fill" style="width:${v / r.total * 100}%"></div></div><span>${v}</span></div>`).join("")}</div></div>
+    <div class="card"><h3>分类分布</h3>${Object.entries(r.categories).map(([k, v]) =>
+      `<div class="bar"><label>${k}</label><div class="track"><div class="fill" style="width:${v / maxC * 100}%"></div></div><span>${v}</span></div>`).join("")}</div>
+    <div class="card"><h3>长期未用 · ${r.cold.length} 个 · 约 ${fmt(r.coldMB)}</h3><div class="list">${
+      r.cold.map(a => `<div><span>${a.name}</span><span>${a.lastUsed} · ${fmt(a.sizeMB)}</span></div>`).join("") || '<p class="muted">没有，很健康 👍</p>'}</div>
+      <p class="muted" style="margin-top:8px">建议在手机上卸载或"卸载 App（保留数据）"以释放空间。</p></div>
+    <div class="card"><h3>已卸载残留 · ${r.offloaded.length} 个 · 约 ${fmt(r.offloadedMB)}</h3><div class="list">${
+      r.offloaded.map(a => `<div><span>${a.name}</span><span>${fmt(a.sizeMB)}</span></div>`).join("")}</div>
+      <p class="muted" style="margin-top:8px">这些是带云朵图标的 App，可在「iPhone 储存空间」里选择「删除 App」彻底清理。</p></div>`;
+}
+
+async function loadBackups() {
+  const list = await api("/api/backups");
+  $("#backups").innerHTML = list.map(b => `<div class="backup ${b.original ? "orig" : ""}">
+    <div class="lbl"><div>${b.original ? "⭐ " : ""}${b.label}</div><div>${b.time}</div></div>
+    <button class="ghost" data-restore="${b.id}">还原</button></div>`).join("") || "暂无备份";
+  $("#backups").querySelectorAll("[data-restore]").forEach(btn => btn.onclick = async () => {
+    const orig = btn.dataset.restore === "original";
+    if (!confirm(orig ? "确定把手机桌面还原为【原始桌面】吗？" : "确定还原到这个备份吗？")) return;
+    btn.disabled = true; btn.textContent = "还原中…";
+    try { const r = await post("/api/restore", { id: btn.dataset.restore }); st.current = r.current; st.proposed = null;
+      $("#btnApply").disabled = true; rerender(); toast("✅ 已还原，看看你的手机吧"); await loadBackups();
+    } catch (e) { toast("❌ " + e.message); btn.disabled = false; btn.textContent = "还原"; }
+  });
+}
+
+async function checkDevice() {
+  try { const d = await api("/api/device"); $("#dot").classList.add("on");
+    $("#devText").textContent = `${d.name} · ${d.model} · iOS ${d.ios}`; return true;
+  } catch (e) { $("#dot").classList.remove("on"); $("#devText").textContent = "未检测到 iPhone"; return false; }
+}
+
+function syncPresetUI() {
+  const isG = st.preset === "gentle";
+  $("#coldBox").style.display = isG ? "none" : "block";
+  $("#gentleNote").style.display = isG ? "block" : "none";
+}
+$("#presets").innerHTML = PRESETS.map(([k, t, d]) =>
+  `<div class="preset ${k === st.preset ? "active" : ""}" data-p="${k}"><div><strong>${t}</strong><span>${d}</span></div></div>`).join("");
+$("#presets").querySelectorAll(".preset").forEach(p => p.onclick = () => {
+  st.preset = p.dataset.p; $("#presets").querySelectorAll(".preset").forEach(x => x.classList.toggle("active", x === p));
+  syncPresetUI();
+  if (st.loaded) $("#btnPlan").click();
+});
+syncPresetUI();
+$("#cold").oninput = e => $("#coldVal").textContent = e.target.value + " 天";
+$("#cold").onchange = () => st.loaded && $("#btnPlan").click();
+
+$("#btnLoad").onclick = async () => {
+  const b = $("#btnLoad"); b.disabled = true; b.textContent = "读取中（首次需要获取图标，约 20 秒）…";
+  try {
+    await checkDevice();
+    const r = await post("/api/load");
+    Object.assign(st, { current: r.current, proposed: null, pinned: r.pinned, loaded: true });
+    rerender(); renderReport(r.report); await loadBackups();
+    $("#btnPlan").disabled = false;
+    if (r.usageLoaded) $("#usageText").innerHTML = "✅ 已导入使用清单，「多久没用」基于真实数据。";
+    toast(r.originalSaved ? "✅ 已读取，并保存了你的原始桌面（永久保留）" : "✅ 已读取桌面");
+  } catch (e) { toast("❌ " + e.message, 4000); }
+  b.disabled = false; b.textContent = "重新读取桌面";
+};
+
+$("#btnPlan").onclick = async () => {
+  try {
+    const r = await post("/api/plan", { preset: st.preset, coldDays: +$("#cold").value });
+    st.proposed = r.proposed; $("#phoneNew")._idx = 1; rerender(); renderReport(r.report);
+    $("#btnApply").disabled = false;
+  } catch (e) { toast("❌ " + e.message); }
+};
+
+$("#btnApply").onclick = async () => {
+  if (!confirm("将把右侧方案写入你的 iPhone。\n写入前会自动备份当前桌面，可随时还原。\n继续吗？")) return;
+  const b = $("#btnApply"); b.disabled = true; b.textContent = "写入中…";
+  try {
+    const r = await post("/api/apply");
+    st.current = r.current; st.proposed = null; rerender(); await loadBackups();
+    toast(r.ok ? "🎉 整理完成！看看你的手机桌面吧" : "⚠️ 已写入，但回读校验不一致，请检查手机", 4000);
+  } catch (e) { toast("❌ " + e.message, 4000); }
+  b.textContent = "✨ 一键整理到手机";
+};
+
+$("#usageFile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const fd = new FormData(); fd.append("file", f);
+  try { const r = await api("/api/usage", { method: "POST", body: fd });
+    $("#usageText").innerHTML = `✅ 已导入 ${r.rows} 条使用记录。`; toast("✅ 使用清单已导入");
+    if (st.loaded) $("#btnPlan").click();
+  } catch (err) { toast("❌ " + err.message); }
+};
+
+async function checkEnv(autoOpen = false, ignoreMock = false) {
+  try {
+    const mock = ignoreMock ? "" : (new URLSearchParams(location.search).get("mockEnv") || "");
+    const e = await api("/api/env" + (mock ? "?mock=" + encodeURIComponent(mock) : ""));
+    $("#envDesc").textContent = e.message;
+    $("#envStatusCard").innerHTML = `
+      <div class="row"><span>苹果设备驱动（iTunes / Apple Devices）</span><b>${e.serviceInstalled || e.usbmuxPortOpen ? "✅ 已安装" : "❌ 未安装"}</b></div>
+      <div class="row"><span>Apple Mobile Device 服务状态</span><b>${e.ready ? "✅ 运行中" : "⚠️ 未运行"}</b></div>`;
+    let btns = "";
+    if (!e.ready) {
+      if (e.serviceInstalled) {
+        btns += `<button class="green" onclick="envAct('start_service')">⚡ 一键启动苹果设备服务</button>`;
+      }
+      btns += `<button onclick="envAct('msstore')">🚀 推荐：打开微软商店安装「Apple Devices」</button>`;
+      btns += `<button class="ghost" onclick="envAct('itunes')">⬇️ 备选：下载官方 64 位 iTunes 安装包</button>`;
+    } else {
+      btns = `<p class="muted" style="text-align:center;color:var(--green)">环境已完全就绪！插上数据线并解锁 iPhone 即可使用。</p>`;
+    }
+    $("#envActions").innerHTML = btns;
+    if (autoOpen && !e.ready) $("#envModal").classList.add("show");
+    return e.ready;
+  } catch (err) { toast("❌ 环境检测失败：" + err.message); return false; }
+}
+async function envAct(action) {
+  try { const r = await post("/api/env/action", { action }); toast(r.message, 4000); }
+  catch (e) { toast("❌ " + e.message); }
+}
+$("#btnEnvCheck").onclick = async () => { await checkEnv(false); $("#envModal").classList.add("show"); };
+$("#btnEnvRecheck").onclick = async () => { const ok = await checkEnv(false, true); if (ok) { toast("✅ 环境已就绪！"); checkDevice(); } };
+
+rerender(); checkEnv(true); checkDevice();
+</script>
+</body>
+</html>

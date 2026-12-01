@@ -1,0 +1,14 @@
+# Personal device backups, icons, and usage lists — NEVER commit!
+data/
+*.plist
+
+# Build & Python artifacts
+build/
+dist/
+*.spec
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store
+Thumbs.db
